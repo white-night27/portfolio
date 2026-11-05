@@ -78,6 +78,9 @@ res_script = '<script>window.__resources = ' + json.dumps(resources, ensure_asci
 m = re.search(r'<head[^>]*>', template)
 template = template[:m.end()] + '\n' + head_extra + res_script + template[m.end():]
 template = template.replace('<html>', '<html lang="ru">', 1)
+# 7. drop the "Made with Claude Design" badge that the export appends before </body>
+template, n_badge = re.subn(r'<div id="__claude_design_branding">.*?</button></div>', '', template, flags=re.S)
+assert n_badge <= 1
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(template)
 total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
 print('resources:', len(resources), 'files:', sum(len(fs) for _, _, fs in os.walk(OUT)), 'total MB: %.1f' % (total / 1e6))
