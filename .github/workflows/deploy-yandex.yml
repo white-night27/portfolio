@@ -1,0 +1,42 @@
+name: Deploy to Yandex Object Storage
+
+# Портфолио отдаётся из российской инфраструктуры, чтобы клиенты в РФ открывали его без VPN
+# (Cloudflare в РФ режется до 16 КБ, Vercel не открывается). Схема как у bezdna-bar.ru.
+# Доступ: GitHub OIDC -> Yandex Cloud Workload Identity Federation. Ключи нигде не хранятся.
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/deploy-yandex.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-yandex
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ vars.YC_SA_ID != '' && vars.YC_BUCKET != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Upload site to Object Storage
+        uses: yc-actions/yc-obj-storage-upload@v5
+        with:
+          yc-sa-id: ${{ vars.YC_SA_ID }}
+          bucket: ${{ vars.YC_BUCKET }}
+          root: ./site
+          include: '**/*'
+          cache-control: |
+            *.html: public, max-age=300
+            *.xml: public, max-age=3600
+            *.txt: public, max-age=3600
+            *: public, max-age=604800
+          clear: true
+          skip-unchanged: true
